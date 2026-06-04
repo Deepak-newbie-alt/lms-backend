@@ -7,7 +7,9 @@ const {register,
         rotateToken,
         getAllUsers,
         updateProfile,
-        changePassword}=require("../controllers/userController");
+        changePassword,
+        updateProfilePic,
+        deleteProfilePic}=require("../controllers/userController");
 
 const {upload}=require("../middlewares/multerMiddleware");
 
@@ -27,6 +29,8 @@ router.post("/refreshToken",rotateToken);
 router.get("/",validator(querySchema),getAllUsers);
 
 router.patch("/me",auth,updateProfile);
+router.patch("/me/avatar",auth,upload.single("image"),updateProfilePic);
+router.delete("/me/avatar",auth,deleteProfilePic);
 router.patch("/change-password",auth,validator(changePasswordSchema),changePassword);
 
 module.exports=router;

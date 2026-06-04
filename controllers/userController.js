@@ -5,6 +5,7 @@ const bcrypt=require("bcrypt");
 const jwt=require("jsonwebtoken");
 const { generateAccessAndRefreshToken } = require("../utils/generateTokens");
 
+const cloudinary=require("cloudinary").v2;
 const {uploadOnCloudinary}=require("../services/cloudinary");
 
 const {ApiError}=require("../utils/ApiError");
@@ -34,7 +35,10 @@ const register=catchAsync(async(req,res,next)=>{
         sex,
         email,
         password:hashedPassword,
-        image:avatar.secure_url
+        image:{
+            url:avatar.secure_url,
+            publicId:avatar.public_id
+        }
     });
 
     const data= {
@@ -224,4 +228,83 @@ const changePassword=catchAsync(async(req,res,next)=>{
         new ApiResponse(200,{},"Password updated suceesfully")
     )
 })
-module.exports={register,login,logout,rotateToken,getAllUsers,deleteUser,getUser,updateProfile,changePassword};
+
+const updateProfilePic=catchAsync(async(req,res,next)=>{
+    const oldPublicId=req.user.image?.publicId;
+
+    if(!req.file){
+        throw new ApiError(400,"Image is required");
+    }
+    const avatar=await uploadOnCloudinary(req.file.path);
+
+    if(!avatar){
+        throw new ApiError(400,"Please give a valid path for updating pic");
+    }
+
+    try {
+    const user=await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            image:{
+                url:avatar.secure_url,
+                publicId:avatar.public_id
+            }
+        },
+        {
+            returnDocument:"after"
+        }
+    )
+    if(!user){
+        throw new ApiError(404,"User not found")
+    }
+    } catch (error) {
+        const deleted=await cloudinary.uploader.destroy(
+            avatar.public_id
+        )
+
+        if(deleted.result!=="ok"){
+            console.error("Failed to destroy cleaup upload",error);
+        }
+
+        throw new ApiError(400,"Failed to upload pic")
+    }
+
+    if(oldPublicId){
+        try{
+        await cloudinary.uploader.destroy(
+        oldPublicId
+        );
+        }catch(error){
+        console.error(
+            "Failed to delete old image",
+            error
+        );
+        }
+    }
+    return res.status(200)
+    .json(
+        new ApiResponse(200,{},"Profile pic updated successfully")
+    );
+})
+
+const deleteProfilePic=catchAsync(async(req,res,next)=>{
+    if(!req.user.image){
+        throw new ApiError(400,"You don't have profile pic to delete")
+    }
+
+    const user=await User.findById(req.user._id).select("-password -refreshToken");
+    const deleted=await cloudinary.uploader.destroy(
+        req.user.image.publicId
+    )
+
+    if(deleted.result !=="ok"){
+        throw new ApiError(400,"Failed to delete profile pic")
+    }
+    user.image=undefined;
+    await user.save();
+
+    return res.status(200).json(
+        new ApiResponse(200,user,"Profile pic deleted successfully")
+    )
+})
+module.exports={register,login,logout,rotateToken,getAllUsers,deleteUser,getUser,updateProfile,changePassword,updateProfilePic,deleteProfilePic};

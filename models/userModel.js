@@ -7,7 +7,10 @@ const userSchema=new mongoose.Schema({
     sex:{type:String,enum:{values:["Male","Female","Others"],message:"Invalid gender"},required:[true,"Sex is required"]},
     email:{type:String,required:[true,"E-mail is required"],lowercase:true,trim:true,match:[/^[^\s@]+@[^\s@]+\.[^\s@]+$/,"Please provide a valid email"],unique:true},
     password:{type:String,required:[true,"Password is required"],select:false},
-    image:String,
+    image:{
+        url:String,
+        publicId:String
+    },
     role:{type:String,enum:{values:["student","admin","teacher"],message:"Invalid Role"},default:"student",immutable:true},
     refreshToken:{type:String}
 },{timestamps:true})

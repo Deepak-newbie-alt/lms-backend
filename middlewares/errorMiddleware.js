@@ -21,6 +21,15 @@ const errorHandler = (err,req,res,next)=>{
         );
     }
 
+    if(err.name==="MulterError"){
+        if(err.code==="LIMIT_FILE_SIZE"){
+            err=new ApiError(
+            400,
+            "File size is too large"
+            )
+        }
+    }
+
     if(err.code === 11000){
 
         err = new ApiError(
