@@ -1,6 +1,7 @@
 const express=require("express");
 const mongoose=require("mongoose");
 const dotenv=require("dotenv").config();
+const helmet=require("helmet");
 //Routes
 const userRoutes=require("./routes/userRoutes");
 const adminRoutes=require("./routes/adminRoutes");
@@ -16,7 +17,7 @@ const cookieParser = require("cookie-parser");
 
 const app=express();
 
-
+app.use(helmet());
 app.use(cookieParser());
 app.use(express.json({limit:"20kb"}));
 

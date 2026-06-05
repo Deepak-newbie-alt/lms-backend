@@ -12,6 +12,7 @@ const {register,
         deleteProfilePic}=require("../controllers/userController");
 
 const {upload}=require("../middlewares/multerMiddleware");
+const {registerLimiter,loginLimiter,refreshLimiter}=require("../middlewares/rateLimitMiddleware");
 
 
 const {registerSchema}=require("../schemas/registerSchema");
@@ -22,10 +23,10 @@ const {querySchema}=require("../schemas/querySchema")
 const {auth}=require("../middlewares/authMiddleware");
 const {validator}=require("../middlewares/validationMiddleware");
 
-router.post("/register",upload.single("image"),validator(registerSchema),register);
-router.post("/login",validator(loginSchema),login);
+router.post("/register",registerLimiter,upload.single("image"),validator(registerSchema),register);
+router.post("/login",loginLimiter,validator(loginSchema),login);
 router.post("/logout",auth,logout);
-router.post("/refreshToken",rotateToken);
+router.post("/refreshToken",refreshLimiter,rotateToken);
 router.get("/",validator(querySchema),getAllUsers);
 
 router.patch("/me",auth,updateProfile);
