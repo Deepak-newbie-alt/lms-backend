@@ -1,4 +1,7 @@
 const User=require("../models/userModel");
+const StudentProfile=require("../models/studentProfileModel");
+const TeacherProfile=require("../models/teacherProfileModel");
+
 const { catchAsync } = require("../utils/catchAsync");
 
 const bcrypt=require("bcrypt");
@@ -168,19 +171,6 @@ const getUser=catchAsync(async(req,res,next)=>{
             new ApiResponse(200,data,"Fetched user successfully")
         )
 })
-const deleteUser=catchAsync(async(req,res,next)=>{
-        const userId=req.params.id;
-
-        const user=await User.findByIdAndDelete(userId);
-
-        if(!user){
-            throw new ApiError(404,"User not found"); 
-        }
-
-        res.status(200).json(
-            new ApiResponse(200,{},"User deleted successfully")
-        )
-})
 
 const updateProfile=catchAsync(async(req,res,next)=>{
     const allowedFields=["name","age","sex","email"];
@@ -307,4 +297,36 @@ const deleteProfilePic=catchAsync(async(req,res,next)=>{
         new ApiResponse(200,user,"Profile pic deleted successfully")
     )
 })
-module.exports={register,login,logout,rotateToken,getAllUsers,deleteUser,getUser,updateProfile,changePassword,updateProfilePic,deleteProfilePic};
+const studentProfile=catchAsync(async(req,res,next)=>{
+    const userId=req.user._id;
+
+    const myProfile=await StudentProfile.findOne({
+        studentId:userId
+    })
+    .populate("studentId","name age sex email");
+
+    if(!myProfile){
+        throw new ApiError(404,"Student profile not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200,myProfile,"Profile fetched successfully")
+    );
+})
+const teacherProfile=catchAsync(async(req,res,next)=>{
+    const userId=req.user._id;
+
+    const myProfile=await TeacherProfile.findOne({
+        teacherId:userId
+    })
+    .populate("teacherId","name age sex email");
+
+    if(!myProfile){
+        throw new ApiError(404,"Teacher profile not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200,myProfile,"Profile fetched successfully")
+    );
+})
+module.exports={register,login,logout,rotateToken,getAllUsers,getUser,updateProfile,changePassword,updateProfilePic,deleteProfilePic,studentProfile,teacherProfile};

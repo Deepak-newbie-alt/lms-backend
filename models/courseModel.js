@@ -7,7 +7,8 @@ const courseSchema=new mongoose.Schema({
     teacher:{
         type:mongoose.Schema.Types.ObjectId,
         ref:"User",
-        required:[true,"Teacher is required for the course"]
+        required:[true,"Teacher is required for the course"],
+        index:true
     }
 },{timestamps:true})
 
