@@ -40,8 +40,7 @@ const studentProfileSchema=z.object({
         semester:z
         .coerce.number()
         .min(1,"Please put a valid semester number")
-        .max(8,"Please put a valid semester number")
-        .default(1),
+        .max(8,"Please put a valid semester number"),
         branch:z
         .enum(branches),
         cgpa:z
@@ -50,7 +49,6 @@ const studentProfileSchema=z.object({
         .max(10,'Please put valid grade average'),
         status:z
         .enum(["active","graduated","suspended","retired"])
-        .default("active")
     })
 })
 
@@ -63,11 +61,9 @@ const teacherProfileSchema=z.object({
         experienceYears:z
         .coerce.number()
         .int("Experience must be integer")
-        .min(0,"Invaid experience input")
-        .default(0),
+        .min(0,"Invaid experience input"),
         status:z
         .enum(["active","retired","resigned","terminated"])
-        .default("active")
     })
 })
 

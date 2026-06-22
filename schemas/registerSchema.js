@@ -1,4 +1,4 @@
-const {z, file}=require("zod");
+const {z}=require("zod");
 
 const gender=["Male","Female","Others"];
 

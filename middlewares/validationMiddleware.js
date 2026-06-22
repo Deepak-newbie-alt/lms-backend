@@ -2,6 +2,9 @@ const {ApiError}=require("../utils/ApiError");
 
 const validator = (schema) => (req,res,next)=>{
 
+    console.log("Validator entered");
+    
+
     const result = schema.safeParse({
         body:req.body,
         query:req.query,

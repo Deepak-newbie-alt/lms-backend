@@ -1,3 +1,5 @@
+const redisClient=require("../config/redisClient");
+
 const User=require("../models/userModel");
 const Enrollment=require("../models/enrollmentModel");
 const StudentProfile=require("../models/studentProfileModel");
@@ -274,6 +276,17 @@ const deleteUser=catchAsync(async(req,res,next)=>{
 
 const getDashboard=catchAsync(async(req,res,next)=>{
     console.log("Dashboard hit!!!")
+
+    const cachedData=await redisClient.get("analytics:dashboard");
+
+    if(cachedData){
+        const results=JSON.parse(cachedData);
+
+        return res.status(200).json(
+            new ApiResponse(200,results,"Fetched from redis DB")
+        )
+    }
+
     const [totalStudents,
             totalTeachers,
             totalCourses,
@@ -300,12 +313,24 @@ const getDashboard=catchAsync(async(req,res,next)=>{
         totalCourses,
         avgCGPAbyBranch
     }
+    await redisClient.set("analytics:dashboard",JSON.stringify(data),{
+        EX:90
+    })
 
     return res.status(200).json(
         new ApiResponse(200,data,"Dashboard fetched successfully")
     )
 })
 const getStudentsPerBranch=catchAsync(async(req,res,next)=>{
+
+    const cachedData=await redisClient.get("analytics:students_per_branch");
+
+    if(cachedData){
+        const results=JSON.parse(cachedData);
+        return res.status(200).json(
+            new ApiResponse(200,results,"Fetched from redis DB")
+        )
+    }
     const studentsPerBranch=await StudentProfile.aggregate([
         {
             $group:{
@@ -317,11 +342,23 @@ const getStudentsPerBranch=catchAsync(async(req,res,next)=>{
         }
     ])
 
+    await redisClient.set("analytics:students_per_branch",JSON.stringify(studentsPerBranch),{
+        EX:150
+    })
+
     return res.status(200).json(
         new ApiResponse(200,studentsPerBranch,"Students per branch")
     )
 })
 const getCoursesPerTeacher=catchAsync(async(req,res,next)=>{
+
+    const cachedData=await redisClient.get("analytics:courses_per_teacher");
+    if(cachedData){
+        const results=JSON.parse(cachedData);
+        return res.status(200).json(
+            new ApiResponse(200,results,"Fetched from redis DB")
+        )
+    }
     const coursesPerTeacher=await Course.aggregate([
         {
             $group:{
@@ -351,11 +388,23 @@ const getCoursesPerTeacher=catchAsync(async(req,res,next)=>{
         }
     ])
 
+    await redisClient.set("analytics:courses_per_teacher",JSON.stringify(coursesPerTeacher),{
+        EX:150
+    })
+
     return res.status(200).json(
         new ApiResponse(200,coursesPerTeacher,"Courses per branch")
     )
 })
 const getTopCourses=catchAsync(async(req,res,next)=>{
+
+    const cachedData=await redisClient.get("analytics:top_courses");
+    if(cachedData){
+        const results=JSON.parse(cachedData);
+        return res.status(200).json(
+            new ApiResponse(200,results,"fetched from redis DB")
+        )
+    }
     const topCourses=await Enrollment.aggregate([
         {
             $group:{
@@ -393,14 +442,30 @@ const getTopCourses=catchAsync(async(req,res,next)=>{
         }
     ])
 
+    await redisClient.set("analytics:top_courses",JSON.stringify(topCourses),{
+        EX:150
+    })
+
     return res.status(200).json(
         new ApiResponse(200,topCourses,"Top enrolled courses")
     )
 })
 const getRecentRegistration=catchAsync(async(req,res,next)=>{
+
+    const cachedData=await redisClient.get("analytics:recent_registrations");
+    if(cachedData){
+        const result=JSON.parse(cachedData);
+        return res.status(200).json(
+            new ApiResponse(200,result,"Fetched from redis DB")
+        )
+    }
     const recentRegistrations=await User.find()
                             .sort({createdAt:-1})
                             .limit(20)
+
+    await redisClient.set("analytics:recent_registrations",JSON.stringify(recentRegistrations),{
+        EX:150
+    })
 
     return res.status(200).json(
         new ApiResponse(200,recentRegistrations,"Recently registered users")

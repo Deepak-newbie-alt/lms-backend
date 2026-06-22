@@ -1,3 +1,5 @@
+const redisClient=require("../config/redisClient");
+
 const User=require("../models/userModel");
 const StudentProfile=require("../models/studentProfileModel");
 const TeacherProfile=require("../models/teacherProfileModel");
@@ -56,20 +58,26 @@ const register=catchAsync(async(req,res,next)=>{
     );  
 })
 const login=catchAsync(async(req,res,next)=>{
+    console.log("Login controller entered");
+    
     const {email,password}=req.ValidatedData.body;
 
+    console.log('Before findOne');
     const user=await User.findOne({email}).select("+password");
+    console.log("after findOne")
 
     if(!user){
         throw new ApiError(404,'User not found');
     }
-
+    console.log("before bcrypt");
     const isMatch=await bcrypt.compare(password,user.password);
+    console.log("after bcrypt");
     if(!isMatch){
         throw new ApiError(401,"Invalid credentials");
     }
-
+    console.log("before token generation");
     const {accessToken,refreshToken}=await generateAccessAndRefreshToken(user._id);
+    console.log("After token generation")
 
     const loggedInUser=await User.findById(user._id).select("-password -refreshToken");
 
