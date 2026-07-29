@@ -6,11 +6,18 @@ const {ApiError}=require("../utils/ApiError");
 const auth=async(req,res,next)=>{
     const token=req.cookies?.accessToken || req.headers.authorization?.split(" ")[1];
     if(!token){
-        throw new ApiError(401,"Not authorized");
+        throw new ApiError(401,"Not authenticated");
     }
+    let decoded;
     try{
-        const decoded=jwt.verify(token,process.env.ACCESS_TOKEN_SECRET);
-        const user=await User.findById(decoded.id).select("-password");
+        decoded=jwt.verify(token,process.env.ACCESS_TOKEN_SECRET);
+    }catch(err){
+        if(err.name==="TokenExpiredError"){
+            throw new ApiError(401,"Token expired...Please Login");
+        }
+        throw new ApiError(401,"Invalid token");
+    }
+    const user=await User.findById(decoded.id).select("-password");
         
         if(!user){
             throw new ApiError(404,"User not found");
@@ -18,12 +25,6 @@ const auth=async(req,res,next)=>{
 
         req.user=user;
         next();
-    }catch(err){
-        if(err.name==="TokenExpiredError"){
-            throw new ApiError(401,"Token expired...Please Login");
-        }
-        throw new ApiError(401,"Invalid token");
-    }
 }
 const restrictTo=(...roles)=>{
     return(req,res,next)=>{

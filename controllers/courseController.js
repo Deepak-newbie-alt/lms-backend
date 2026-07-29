@@ -27,7 +27,6 @@ const getAllCourses=catchAsync(async(req,res,next)=>{
         req.ValidatedData.query
     )
     .search("courseName")
-    .filter()
     .sort()
     .paginate()
 

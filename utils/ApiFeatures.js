@@ -67,9 +67,7 @@ class ApiFeatures{
         this.query=this.query.skip(skip).limit(limit);
 
         return this;
-    }
-
-    
+    } 
 }
 
 module.exports={ApiFeatures};

@@ -13,12 +13,12 @@ const {ApiError}=require("../utils/ApiError");
 
 const bcrypt=require("bcrypt");
 const { getNextSequence } = require("../utils/getNextSequence");
-const { default: mongoose } = require("mongoose");
+const mongoose= require("mongoose");
 
 const createTeacher=catchAsync(async(req,res,next)=>{
     const {name,age,sex}=req.ValidatedData.body;
-
-    const defaultEmail=`${name}@university.in`;
+    const username = name.toLowerCase().replace(/\s+/g, "");
+    const defaultEmail = `${username}${Date.now()}@university.in`;
     const defaultPassword="teacher123@";
 
     const hashedPassword=await bcrypt.hash(defaultPassword,10);
@@ -30,7 +30,7 @@ const createTeacher=catchAsync(async(req,res,next)=>{
         password:hashedPassword,
         role:"teacher"
     })
-    const data=teacher; //could've passed teacher but i thought i should store it in data the pass it like every other response
+    const data=await User.findById(teacher._id).select("-password -accessToken -refreshToken");
 
     return res.status(201).json(
         new ApiResponse(201,data,"Teacher created successfully")
@@ -39,8 +39,8 @@ const createTeacher=catchAsync(async(req,res,next)=>{
 
 const createAdmin=catchAsync(async(req,res,next)=>{
     const {name,age,sex}=req.ValidatedData.body;
-
-    const defaultEmail=`${name}@gmail.com`;
+    const username = name.toLowerCase().replace(/\s+/g, "");
+    const defaultEmail = `${username}${Date.now()}@university.in`;
     const defaultPassword="admin123@";
 
     const hashedPassword=await bcrypt.hash(defaultPassword,10);
@@ -86,7 +86,7 @@ const createStudentProfile=catchAsync(async(req,res,next)=>{
         throw new ApiError(404,"User not found")
     }
     if(user.role !=="student"){
-        throw new ApiError(400,"Only students can have student profile");
+        throw new ApiError(403,"Forbidden, Only students can have student profile");
     }
 
     const existingProfile=await StudentProfile.findOne({
@@ -94,7 +94,7 @@ const createStudentProfile=catchAsync(async(req,res,next)=>{
     });
 
     if(existingProfile){
-        throw new ApiError(400,"Student profile already exists");
+        throw new ApiError(409,"Student profile already exists");
     }
     const {semester,branch,cgpa}=req.ValidatedData.body;
 
@@ -110,7 +110,7 @@ const createStudentProfile=catchAsync(async(req,res,next)=>{
         cgpa
     })
 
-    const data=await StudentProfile.findById(studentProfile._id).populate("studentId","name email");
+    const data=await StudentProfile.findById(studentProfile._id).populate("studentId","name age sex email");
 
     return res.status(201).json(
         new ApiResponse(201,data,"Student profile created successfully")
@@ -124,14 +124,14 @@ const createTeacherProfile=catchAsync(async(req,res,next)=>{
         throw new ApiError(404,"User not found");
     }
     if(user.role !=="teacher"){
-        throw new ApiError(400,"Only teachers can have teacher profile");
+        throw new ApiError(403,"Only teachers can have teacher profile");
     }
 
     const existingProfile=await TeacherProfile.findOne({
         teacherId:userId
     });
     if(existingProfile){
-        throw new ApiError(400,"Profile already exists");
+        throw new ApiError(409,"Profile already exists");
     }
 
     const {department,designation,experienceYears}=req.ValidatedData.body;
@@ -147,7 +147,7 @@ const createTeacherProfile=catchAsync(async(req,res,next)=>{
         experienceYears
     })
 
-    const data=await TeacherProfile.findById(teacherProfile._id).populate("teacherId","name email");
+    const data=await TeacherProfile.findById(teacherProfile._id).populate("teacherId","name age sex email");
 
     return res.status(201).json(
         new ApiResponse(201,data,"Teacher profile created successfully")
@@ -196,7 +196,7 @@ const editStudentProfile=catchAsync(async(req,res,next)=>{
             runValidators:true
         }
     )
-    .populate("studentId","name email");
+    .populate("studentId","name age sex email");
 
     if(!studentProfile){
         throw new ApiError(404,"Profile not found");
@@ -217,7 +217,7 @@ const editTeacherProfile=catchAsync(async(req,res,next)=>{
             runValidators:true
         }
     )
-    .populate("teacherId","name email")
+    .populate("teacherId","name age sex email")
 
     if(!teacherProfile){
         throw new ApiError(404,"Profile not found");
@@ -234,8 +234,9 @@ const deleteUser=catchAsync(async(req,res,next)=>{
     const session=await mongoose.startSession();
 
     try {
+        
         session.startTransaction();
-        const user=await User.findById(userId);
+        const user=await User.findById(userId).session(session);
         if(!user){
             throw new ApiError(404,'User not found');
         }
@@ -258,10 +259,9 @@ const deleteUser=catchAsync(async(req,res,next)=>{
                 {session}
             )
         }
-    
+        
         const deletedUser=await User.findByIdAndDelete(userId).session(session);
-
-    await session.commitTransaction(); 
+        await session.commitTransaction();
     return res.status(200).json(
         new ApiResponse(200,deletedUser,"User deleted successfully")
     )
@@ -462,6 +462,7 @@ const getRecentRegistration=catchAsync(async(req,res,next)=>{
     const recentRegistrations=await User.find()
                             .sort({createdAt:-1})
                             .limit(20)
+                            .select("-password -accessToken -refreshToken")
 
     await redisClient.set("analytics:recent_registrations",JSON.stringify(recentRegistrations),{
         EX:150
@@ -472,7 +473,6 @@ const getRecentRegistration=catchAsync(async(req,res,next)=>{
     )
 })
 const getStatusData=catchAsync(async(req,res,next)=>{
-    const {status}=req.body;
 
     const statusData=await StudentProfile.aggregate([
         {

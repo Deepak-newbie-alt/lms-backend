@@ -35,7 +35,7 @@ const submitAssignment=catchAsync(async(req,res,next)=>{
     })
 
     if(alreadySubmitted){
-        throw new ApiError(400,"Assignment is already submitted");
+        throw new ApiError(409,"Assignment is already submitted");
     }
 
     if(!assignment.isActive){
@@ -50,6 +50,9 @@ const submitAssignment=catchAsync(async(req,res,next)=>{
         submissionUrl,
         isLate
     })
+
+    await submission.populate("assignment","title");
+    await submission.populate("student", "name");
 
     return res.status(201).json(
         new ApiResponse(201,submission,"Assignment submitted successfully")
@@ -128,7 +131,7 @@ const gradeSubmission=catchAsync(async(req,res,next)=>{
     const submissionId=req.params.id;
     const {marks,feedback}=req.ValidatedData.body;
 
-    const submission=await Submission.findById(submissionId).populate("assignment");
+    const submission=await Submission.findById(submissionId).populate("assignment","title teacher course");
 
     if(!submission){
         throw new ApiError(404,"Submission not found");
@@ -146,6 +149,10 @@ const gradeSubmission=catchAsync(async(req,res,next)=>{
     submission.feedback=feedback;
 
     await submission.save();
+
+    await submission.populate("assignment.course", "courseName");
+    await submission.populate("assignment.teacher", "name");
+    await submission.populate("student", "name");
 
     return res.status(200).json(
         new ApiResponse(200,submission,"Assignment graded successfully")

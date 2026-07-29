@@ -33,6 +33,9 @@ const createAssignment=catchAsync(async(req,res,next)=>{
         maxMarks
     })
 
+    await assignment.populate("course", "courseName")
+    await assignment.populate("teacher", "name")
+
     return res.status(201).json(
         new ApiResponse(201,assignment,"Assignment created successfully")
     )
@@ -56,7 +59,7 @@ const updateAssignment=catchAsync(async(req,res,next)=>{
     })
 
     if(submissionExists){
-        throw new ApiError(400,"Can't update assignment after submissions")
+        throw new ApiError(409,"Can't update assignment after submissions")
     }
 
     const updatedAssignment=await Assignment.findByIdAndUpdate(
@@ -67,6 +70,8 @@ const updateAssignment=catchAsync(async(req,res,next)=>{
             new:true
         }
     )
+    .populate("course", "courseName")
+    .populate("teacher", "name")
 
     return res.status(200).json(
         new ApiResponse(200,updatedAssignment,"Assignment updated successfully")

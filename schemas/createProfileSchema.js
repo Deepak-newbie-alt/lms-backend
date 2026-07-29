@@ -48,7 +48,8 @@ const studentProfileSchema=z.object({
         .min(0,"Please put valid grade average")
         .max(10,'Please put valid grade average'),
         status:z
-        .enum(["active","graduated","suspended","retired"])
+        .enum(["active","graduated","suspended","dropped"])
+        .optional()
     })
 })
 
@@ -64,6 +65,7 @@ const teacherProfileSchema=z.object({
         .min(0,"Invaid experience input"),
         status:z
         .enum(["active","retired","resigned","terminated"])
+        .optional()
     })
 })
 

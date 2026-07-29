@@ -1,5 +1,8 @@
 const redisClient=require("../config/redisClient");
 
+
+const mongoose=require("mongoose");
+
 const User=require("../models/userModel");
 const StudentProfile=require("../models/studentProfileModel");
 const TeacherProfile=require("../models/teacherProfileModel");
@@ -22,62 +25,73 @@ const options={
     secure:false
 }
 
-const register=catchAsync(async(req,res,next)=>{
-    const {name,age,sex,email,password}=req.ValidatedData.body;
+const register = catchAsync(async (req, res, next) => {
+    const { name, age, sex, email, password } = req.ValidatedData.body;
 
-    const existingUser=await User.findOne({email});
-    if(existingUser){
-        throw new ApiError(400,"User already registered");
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+        throw new ApiError(409, "User already registered");
     }
 
-    const hashedPassword=await bcrypt.hash(password,10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    const avatar=await uploadOnCloudinary(req.file.path);
-
-    const user=await User.create({
+    const userData = {
         name,
         age,
         sex,
         email,
-        password:hashedPassword,
-        image:{
-            url:avatar.secure_url,
-            publicId:avatar.public_id
-        }
-    });
+        password: hashedPassword,
+    };
 
-    const data= {
-            name:user.name,
-            age:user.age,
-            sex:user.sex,
-            email:user.email
-            }
+    if (req.file) {
+        const avatar = await uploadOnCloudinary(req.file.path);
 
-    res.status(201).json(
-        new ApiResponse(201,data,"User registered successfully")
-    );  
-})
+        userData.image = {
+            url: avatar.secure_url,
+            publicId: avatar.public_id,
+        };
+    }
+
+    const user = await User.create(userData);
+
+    const data = {
+        id: user._id,
+        name: user.name,
+        age: user.age,
+        sex: user.sex,
+        email: user.email,
+        role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+    };
+
+    if (user.image) {
+        data.image = {
+            url: user.image.url,
+            publicId: user.image.publicId,
+        };
+    }
+
+    return res.status(201).json(
+        new ApiResponse(201, data, "User registered successfully")
+    );
+});
 const login=catchAsync(async(req,res,next)=>{
-    console.log("Login controller entered");
     
     const {email,password}=req.ValidatedData.body;
-
-    console.log('Before findOne');
     const user=await User.findOne({email}).select("+password");
-    console.log("after findOne")
 
     if(!user){
         throw new ApiError(404,'User not found');
     }
-    console.log("before bcrypt");
     const isMatch=await bcrypt.compare(password,user.password);
-    console.log("after bcrypt");
+
     if(!isMatch){
         throw new ApiError(401,"Invalid credentials");
     }
-    console.log("before token generation");
+
     const {accessToken,refreshToken}=await generateAccessAndRefreshToken(user._id);
-    console.log("After token generation")
 
     const loggedInUser=await User.findById(user._id).select("-password -refreshToken");
 
@@ -121,16 +135,12 @@ const rotateToken=catchAsync(async(req,res)=>{
     const incomingRefreshToken=req.cookies?.refreshToken;
 
     if(!incomingRefreshToken){
-        throw new ApiError(401,"Unauthorized");
+        throw new ApiError(401,"Refresh Token is required");
     }
     const decoded=jwt.verify(incomingRefreshToken,process.env.REFRESH_TOKEN_SECRET);
     const user=await User.findById(decoded.id);
                                                     
-    if(!user){
-        throw new ApiError(401,"Invalid token");
-    }
-                                                    
-    if(incomingRefreshToken !== user.refreshToken){
+    if(!user || incomingRefreshToken !== user.refreshToken){
         throw new ApiError(401,'Invalid refresh Token');
     }
 
@@ -158,7 +168,7 @@ const getAllUsers=catchAsync(async(req,res,next)=>{
     .filter()
     .sort()
     .paginate()
-    const users=await features.query;
+    const users=await features.query.select("-password -accessToken -refreshToken");
 
     res.status(200).json(
         new ApiResponse(200,users,"User fetched successfully")
@@ -168,7 +178,7 @@ const getAllUsers=catchAsync(async(req,res,next)=>{
 const getUser=catchAsync(async(req,res,next)=>{
         const userId=req.params.id;
 
-        const user=await User.findById(userId).select("-password -refreshToken");
+        const user=await User.findById(userId).select("-password -accessToken -refreshToken");
 
         if(!user){
             throw new ApiError(404,"User not found");
@@ -191,15 +201,10 @@ const updateProfile=catchAsync(async(req,res,next)=>{
         }
     })
 
-    const updatedProfile=await User.findByIdAndUpdate(req.user._id,filteredBody,{runValidators:true,new:true});
+    const updatedProfile=await User.findByIdAndUpdate(req.user._id,filteredBody,{runValidators:true,new:true}).select("-password -refreshToken");
 
-    if(!updatedProfile){
-        throw new ApiError(404,"User not found");
-    }
-
-    const data=updatedProfile;
     return res.status(200).json(
-        new ApiResponse(200,data,"Profile updated successfully")
+        new ApiResponse(200,updatedProfile,"Profile updated successfully")
     )
 })
 
@@ -286,8 +291,8 @@ const updateProfilePic=catchAsync(async(req,res,next)=>{
 })
 
 const deleteProfilePic=catchAsync(async(req,res,next)=>{
-    if(!req.user.image){
-        throw new ApiError(400,"You don't have profile pic to delete")
+    if(!req.user.image?.publicId){
+        throw new ApiError(404,"You don't have profile pic to delete")
     }
 
     const user=await User.findById(req.user._id).select("-password -refreshToken");
@@ -295,8 +300,8 @@ const deleteProfilePic=catchAsync(async(req,res,next)=>{
         req.user.image.publicId
     )
 
-    if(deleted.result !=="ok"){
-        throw new ApiError(400,"Failed to delete profile pic")
+    if (!["ok", "not found"].includes(deleted.result)) {
+        throw new ApiError(400, "Failed to delete profile pic");
     }
     user.image=undefined;
     await user.save();

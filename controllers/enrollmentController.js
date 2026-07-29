@@ -22,7 +22,7 @@ const enroll=catchAsync(async(req,res,next)=>{
     })
 
     if(existingEnrollment){
-        throw new ApiError(400,"Alreaady enrolled in this course");
+        throw new ApiError(409,"Already enrolled in this course");
     }
 
     const enrollment=await Enrollment.create({
@@ -46,7 +46,7 @@ const myCourses=catchAsync(async(req,res,next)=>{
     .sort()
     .paginate()
 
-    const enrolledCourses=await features.query.populate("course","courseName");
+    const enrolledCourses=await features.query.populate("course","courseName").populate("student", "name email");
 
     if(enrolledCourses.length===0){
         throw new ApiError(404,"Student is not enrolled in any course");
@@ -58,7 +58,7 @@ const myCourses=catchAsync(async(req,res,next)=>{
 })
 
 const enrolledStudents=catchAsync(async(req,res,next)=>{
-    const {courseId}=req.params;
+    const courseId=req.params.id;
 
     const course=await Course.findById(courseId);
     if(!course){
@@ -76,7 +76,7 @@ const enrolledStudents=catchAsync(async(req,res,next)=>{
     .sort()
     .paginate()
 
-    const students=await features.query.populate("student","name email");
+    const students=await features.query.populate("student","name email").populate("course", "courseName");
 
     if(students.length===0){
         throw new ApiError(404,"Nobody enrolled in this course");

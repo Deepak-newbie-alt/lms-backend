@@ -1,5 +1,7 @@
 const express=require("express");
 const helmet=require("helmet");
+const swaggerUi=require("swagger-ui-express");
+const swaggerSpec=require("./config/swagger");
 
 const {errorHandler}=require("./middlewares/errorMiddleware");
 
@@ -11,6 +13,7 @@ const courseRoutes=require("./routes/courseRoutes");
 const enrollmentRoutes=require("./routes/enrollmentRoutes");
 const assignmentRoutes=require("./routes/assignmentRoutes");
 const submissionRoutes=require("./routes/submissionRoutes");
+const attendanceRoutes=require("./routes/attendanceRoutes");
 
 const cookieParser = require("cookie-parser");
 
@@ -24,6 +27,9 @@ app.use("/api/courses",courseRoutes);
 app.use("/api/enrollments",enrollmentRoutes);
 app.use("/api/assignments",assignmentRoutes);
 app.use("/api/submissions",submissionRoutes);
+app.use("/api/attendance",attendanceRoutes);
+
+app.use("/api-docs",swaggerUi.serve,swaggerUi.setup(swaggerSpec))
 
 app.use(errorHandler);
 

@@ -25,9 +25,12 @@
     "multer": "^2.1.1",
     "nodemon": "^3.1.14",
     "redis": "^6.0.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1",
     "zod": "^4.4.3"
   },
   "jest": {
+    "setupFilesAfterEnv": ["<rootDir>/tests/setup.js"],
     "testEnvironment": "node",
     "collectCoverage": true,
     "coverageDirectory": "coverage",

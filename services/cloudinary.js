@@ -9,6 +9,7 @@ cloudinary.config({
     api_secret:process.env.CLOUD_API_SECRET
 })
 
+
 const uploadOnCloudinary=async(localFilePath)=>{
 
     if(!localFilePath){

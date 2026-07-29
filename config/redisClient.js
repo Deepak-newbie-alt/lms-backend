@@ -25,6 +25,9 @@ try {
 }
 }
 
-redisConnect();
 
-module.exports=client;
+
+module.exports={
+    client,
+    redisConnect
+};

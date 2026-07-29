@@ -6,7 +6,10 @@ const rateLimitMessage={
         errors:[]
     }
 
-const registerLimiter=rateLimit({
+const registerLimiter=
+    process.env.NODE_ENV==="test"
+    ? (req,res,next)=> next()
+    : rateLimit({
     windowMs:15*60*1000,
     limit:3,
     standardHeaders:true,
@@ -14,7 +17,10 @@ const registerLimiter=rateLimit({
     message:rateLimitMessage
 })
 
-const loginLimiter=rateLimit({
+const loginLimiter=
+    process.env.NODE_ENV==="test"
+    ? (req,res,next)=> next()
+    : rateLimit({
     windowMs:15*60*1000,
     limit:5,
     standardHeaders:true,
@@ -22,7 +28,10 @@ const loginLimiter=rateLimit({
     message:rateLimitMessage
 })
 
-const refreshLimiter=rateLimit({
+const refreshLimiter=
+    process.env.NODE_ENV==="test"
+    ? (req,res,next)=> next()
+    : rateLimit({
     windowMs:15*60*1000,
     limit:25,
     standardHeaders:true,

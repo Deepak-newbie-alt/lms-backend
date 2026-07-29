@@ -1,6 +1,7 @@
 const {ApiError}=require("../utils/ApiError");
 
 const errorHandler = (err,req,res,next)=>{
+    console.log(err)
 
     if(err.name === "CastError"){
 
