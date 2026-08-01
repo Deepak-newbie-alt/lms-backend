@@ -1,7 +1,8 @@
-const redis=require("redis");
+const redis = require("redis");
 
-const client=redis.createClient();
-
+const client = redis.createClient({
+    url: process.env.REDIS_URL
+});
 
 client.on("connect", () => {
     console.log("Connecting to Redis...");
@@ -11,23 +12,20 @@ client.on("ready", () => {
     console.log("Redis ready");
 });
 
-client.on("error",(err)=>{
-    console.error("Redis client error",err);
-})
+client.on("error", (err) => {
+    console.error("Redis client error", err);
+});
 
 async function redisConnect() {
-try {
+    try {
         await client.connect();
-    
-        console.log("Redis connected")
-} catch (err) {
-    console.error("Connection Failed",err)
+        console.log("Redis connected");
+    } catch (err) {
+        console.error("Connection Failed", err);
+    }
 }
-}
 
-
-
-module.exports={
+module.exports = {
     client,
     redisConnect
 };
